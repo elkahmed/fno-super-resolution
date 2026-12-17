@@ -1,81 +1,56 @@
-# FNO Super-Resolution — 2D Darcy Flow
+# Super-resolution of 2D Darcy flow with Fourier Neural Operators
 
-Final Project — Scientific Machine Learning, SPEIT 2026
+Course project, Scientific Machine Learning, SPEIT (Shanghai Jiao Tong University), 2026.
 
-## Objective
+The model takes the permeability field `a(x, y)` and a low-resolution pressure
+field (4x4) and predicts the pressure at 64x64. I compare a CNN (SRCNN) with two
+Fourier Neural Operators (8 and 16 modes) on the Darcy equation
+`-div(a grad u) = f` on the unit square.
 
-Learn the super-resolution operator for the 2D Darcy equation:
+![Predictions on a test sample](results/qualitative_clean.png)
 
-$$-\nabla \cdot (a(x,y)\,\nabla u) = f \quad \text{on } [0,1]^2$$
+## Results
 
-The model takes `[a(x,y), u_LR]` as input (permeability field + low-resolution solution) and predicts the high-resolution solution `u_HR`.
+Test set, 4x4 to 64x64 (x16):
 
-Three models compared: **CNN (SRCNN)**, **FNO-8**, **FNO-16**.
+| Model | Parameters | Relative L2 | PSNR (dB) |
+|---|---|---|---|
+| CNN | 131k | 0.0375 | 39.6 |
+| FNO-8 | 533k | 0.0229 | 43.9 |
+| FNO-16 | 2.1M | 0.0188 | 45.6 |
 
-## Usage
+Same models tested on resolutions not seen during training:
+
+| Setting | CNN | FNO-8 | FNO-16 |
+|---|---|---|---|
+| 4 to 128 (x32) | 0.207 | 0.038 | 0.031 |
+| 8 to 64 (x8) | 0.144 | 0.124 | 0.127 |
+| 8 to 128 (x16) | 0.178 | 0.133 | 0.133 |
+
+On a finer output grid (4 to 128) the FNO keeps a low error while the CNN does
+not, because the FNO works in Fourier space and is not tied to one grid. When
+the input resolution changes (8x8), both models lose accuracy.
+
+![Zero-shot results](results/zero_shot_comparison.png)
+
+## Setup
+
+| | |
+|---|---|
+| Data | 800 train / 200 test samples, generated with a finite-difference solver |
+| Training | 200 epochs, batch 16, Adam, learning rate halved every 50 epochs |
+
+## Run
 
 ```bash
+pip install torch numpy scipy pandas matplotlib jupyter
 jupyter notebook FNO_Darcy_super_resolution4_64.ipynb
 ```
 
-Run all cells in order. The dataset is generated automatically or reloaded from `data4_64/` if it already exists.  
-After training, reload models using the **"Run this cell after kernel restart"** cell.
-
-## Configuration
-
-| Parameter | Value |
-|-----------|-------|
-| HR_SIZE | 64 |
-| LR_SIZE | 4 — scale ×16 |
-| N_TRAIN | 800 |
-| N_TEST | 200 |
-| EPOCHS | 200 |
-| BATCH_SIZE | 16 |
-| Optimizer | Adam + StepLR (÷2 every 50 epochs) |
-
-## Results — test set (in-distribution)
-
-| Model | Params | Relative L2 | PSNR (dB) |
-|-------|--------|-------------|-----------|
-| FNO-16 | 2 105 889 | **0.0188** | **45.6** |
-| FNO-8 | 533 025 | 0.0229 | 43.9 |
-| CNN | 131 649 | 0.0375 | 39.6 |
-
-## Results — Zero-shot (out-of-distribution generalization)
-
-Models trained on 4→64 (×16), tested on unseen resolutions:
-
-| Config | CNN RL2 | FNO-8 RL2 | FNO-16 RL2 |
-|--------|---------|-----------|------------|
-| ZS-1 : 4→128 (×32) | 0.207 | 0.038 | **0.031** |
-| ZS-2 : 8→64 (×8) | 0.144 | 0.124 | 0.127 |
-| ZS-3 : 8→128 (×16) | 0.178 | 0.133 | **0.133** |
-
-ZS-1 highlights the key FNO advantage: ×7 better generalization than CNN on an unseen resolution.
-
-## Project Structure
-
-```
-project/
-├── FNO_Darcy_super_resolution4_64.ipynb   # main notebook
-├── FNO_Darcy_super_resolution4_68.ipynb   # variant 8->64
-├── README.md
-├── data4_64/                              # saved models and dataset
-│   ├── coeff_train.npy / sol_train.npy
-│   ├── coeff_test.npy  / sol_test.npy
-│   ├── cnn.pt / fno8.pt / fno16.pt
-│   └── cnn_losses.npy / fno8_losses.npy / fno16_losses.npy
-└── results4_64/                           # figures and metrics
-    ├── loss_comparison.png
-    ├── metrics_comparison.png
-    ├── metrics.csv
-    ├── qualitative_clean.png
-    ├── error_maps.png
-    ├── zero_shot_comparison.png
-    ├── zero_shot_metrics.csv
-    └── zero_shot_qualitative.png
-```
+The notebook generates the dataset in `data/` on the first run and saves
+figures in `results/`. Earlier versions are in `archive/`.
 
 ## Reference
 
-Z. Li et al. — *Fourier Neural Operator for Parametric Partial Differential Equations*, ICLR 2021.
+Z. Li et al., Fourier Neural Operator for Parametric Partial Differential
+Equations, ICLR 2021.
