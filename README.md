@@ -35,10 +35,8 @@ the input resolution changes (8x8), both models lose accuracy.
 
 ## Setup
 
-| | |
-|---|---|
-| Data | 800 train / 200 test samples, generated with a finite-difference solver |
-| Training | 200 epochs, batch 16, Adam, learning rate halved every 50 epochs |
+- Data: 800 train / 200 test samples, generated with a finite-difference solver
+- Training: 200 epochs, batch 16, Adam, learning rate halved every 50 epochs
 
 ## Run
 
